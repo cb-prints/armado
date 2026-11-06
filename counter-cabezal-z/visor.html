@@ -39,7 +39,7 @@ body.shot.cap #caption{display:block;font-size:22px}
   <span class="sep"></span>
   <button id="play">Armar ▶</button><button id="spd">1x</button><input id="t" type="range" min="0" max="16" step="0.001" value="16">
   <button id="exp">Explosionada</button><button id="prod" class="on">Producto</button><button id="cot">Cotas</button>
-  <span id="ver">v 06-11 04:34</span>
+  <span id="ver">v 06-11 04:53</span>
 </div>
 </div>
 <script>
@@ -54,16 +54,16 @@ renderer.outputEncoding=THREE.sRGBEncoding;stage.appendChild(renderer.domElement
 const scene=new THREE.Scene();
 const cam=new THREE.PerspectiveCamera(30,1,0.3,900);
 const ctl=new THREE.OrbitControls(cam,renderer.domElement);ctl.enableDamping=true;
-scene.add(new THREE.HemisphereLight(0xffffff,0x8a8f96,0.75));
+scene.add(new THREE.HemisphereLight(0xffffff,0x707780,0.7));
 const sun=new THREE.DirectionalLight(0xffffff,0.65);sun.position.set(25,60,45);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
 Object.assign(sun.shadow.camera,{left:-40,right:40,top:40,bottom:-25,near:1,far:200});sun.shadow.bias=-0.0004;scene.add(sun);
 const fill=new THREE.DirectionalLight(0xffffff,0.35);fill.position.set(-40,25,30);scene.add(fill);
-const floorM=new THREE.Mesh(new THREE.PlaneGeometry(400,400),new THREE.ShadowMaterial({opacity:0.16}));floorM.rotation.x=-PI/2;floorM.receiveShadow=true;scene.add(floorM);
+const floorM=new THREE.Mesh(new THREE.PlaneGeometry(400,400),new THREE.ShadowMaterial({opacity:0.24}));floorM.rotation.x=-PI/2;floorM.receiveShadow=true;scene.add(floorM);
 const grid=new THREE.GridHelper(80,40,0xc9ced4,0xdde1e5);grid.position.y=0.001;scene.add(grid);
 const LOGO=new Image();LOGO.src=DATA.logo;
 function brandBg(w,hh){const s=Math.min(2,1600/Math.max(w,hh));const Wc=Math.round(w*s),Hh=Math.round(hh*s);
   const c=document.createElement('canvas');c.width=Wc;c.height=Hh;const g=c.getContext('2d');const u=Math.min(Wc,Hh)/100;
-  const gr=g.createLinearGradient(0,0,0,Hh);gr.addColorStop(0,'#ffffff');gr.addColorStop(1,'#f1f3f5');g.fillStyle=gr;g.fillRect(0,0,Wc,Hh);
+  const gr=g.createLinearGradient(0,0,0,Hh);gr.addColorStop(0,'#eef0f2');gr.addColorStop(1,'#d6dade');g.fillStyle=gr;g.fillRect(0,0,Wc,Hh);
   const m=3*u,lw=Math.min(Wc*0.42,34*u),lh=lw*LOGO.height/(LOGO.width||1);
   if(LOGO.complete&&LOGO.width){g.drawImage(LOGO,m,m,lw,lh);}
   g.fillStyle='#4a5d70';g.font=`600 ${2*u}px Arial,sans-serif`;g.textAlign='right';g.fillText(EN?'Counter display with tab-in header · EB corrugated 5 mm':'Counter con cabezal y pestañas · corrugado EB 5 mm',Wc-m,Hh-m);
@@ -71,7 +71,8 @@ function brandBg(w,hh){const s=Math.min(2,1600/Math.max(w,hh));const Wc=Math.rou
 LOGO.onload=()=>size();
 // ---------------- materiales: cara impresa blanca, cara interior kraft, canto corrugado
 const M=(c,o)=>{const m=new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:0.85},o||{}));m.color.convertSRGBToLinear();return m;};
-const KRAFT=M(0xcfae7c,{side:THREE.DoubleSide}),EDGE=M(0xb89566,{side:THREE.DoubleSide}),PRINT=M(0xfbfbf9),PRINTH=M(0xfbfbf9);
+const OUTL=new THREE.LineBasicMaterial({color:0xa9afb6});   // contorno fino para leer la maqueta blanca
+const KRAFT=M(0xf3f3f1,{side:THREE.DoubleSide}),EDGE=M(0xf0f0ee,{side:THREE.DoubleSide}),PRINT=M(0xfbfbf9),PRINTH=M(0xfbfbf9);
 // arte de referencia del cabezal (sin arte del cliente): area de impresion y linea del producto
 function headTex(){const c=document.createElement('canvas');c.width=1024;c.height=Math.round(1024*P.H/(2*P.HW));const g=c.getContext('2d');const k=c.width/(2*P.HW);
   const yPx=y=>c.height-y*k;
@@ -96,18 +97,18 @@ function build(panels,faceMat){const root=new THREE.Group(),by={};
       n.sub(ax.clone().multiplyScalar(n.dot(ax)));if(new THREE.Vector3().crossVectors(ax,n).y<0)ax.negate();o.ax=ax;}
     o.piv=piv;const par=pn.parent?by[pn.parent]:null;const pp=par?par.piv:[0,0,0];
     o.g.position.set(piv[0]-pp[0],piv[1]-pp[1],piv[2]-pp[2]);(par?par.g:root).add(o.g);
-    for(const r of pn.rings){const g=slabGeo(r);g.translate(-piv[0],-piv[1],-piv[2]);const me=new THREE.Mesh(g,[KRAFT,EDGE]);me.castShadow=me.receiveShadow=true;o.g.add(me);
+    for(const r of pn.rings){const g=slabGeo(r);g.translate(-piv[0],-piv[1],-piv[2]);const me=new THREE.Mesh(g,[KRAFT,EDGE]);me.castShadow=me.receiveShadow=true;o.g.add(me);o.g.add(new THREE.LineSegments(new THREE.EdgesGeometry(g,25),OUTL));
       const fm=faceMat(pn.name);const f=faceGeo(r,-0.004,fm.uv);f.translate(-piv[0],-piv[1],-piv[2]);const fmesh=new THREE.Mesh(f,fm.m);fmesh.material.side=THREE.DoubleSide;o.g.add(fmesh);}}
   return{root,by};}
 const BODY=build(DATA.p01,()=>({m:PRINT}));
 BODY.root.position.set(0,0,P.ZF);scene.add(BODY.root);
-const HEAD=build(DATA.p02,n=>n==='A'?{m:HEADART,uv:(u,v)=>[(P.HW-u)/(2*P.HW),v/P.H]}:{m:PRINTH});
+const HEAD=build(DATA.p02,()=>({m:PRINTH}));   // maqueta toda blanca (Joan): sin arte
 // el cabezal se arma en su propio marco: x local -> -x, y local (cara sin imprimir) -> -z, z local (-v) -> -y
 const HF_=new THREE.Group();HF_.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(-1,0,0),new THREE.Vector3(0,0,-1),new THREE.Vector3(0,-1,0)));
 HF_.add(HEAD.root);const HG=new THREE.Group();HG.add(HF_);scene.add(HG);
 const H0=new THREE.Vector3(0,0,P.ZH+T/2);   // cara impresa del cabezal, centrado en el hueco del trasero   // cara impresa del cabezal, apoyado en la mesa detras del trasero
 // producto de referencia (7 in, medidas en planta NO confirmadas): 4 x 4 cajas translucidas
-const PRODM=new THREE.MeshStandardMaterial({color:0x9ec9e8,roughness:0.5,transparent:true,opacity:0.55});PRODM.color.convertSRGBToLinear();
+const PRODM=new THREE.MeshStandardMaterial({color:0xd9dde0,roughness:0.5,transparent:true,opacity:0.4});PRODM.color.convertSRGBToLinear();
 const PROD=[];{const nx=4,nz=4,iw=P.W-6*T-0.3,id=P.D-4*T-0.3,bw=iw/nx-0.12,bd=id/nz-0.12;
   for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const m=new THREE.Mesh(new THREE.BoxGeometry(bw,P.PROD_H,bd),PRODM);m.castShadow=true;
     const x=-iw/2+(i+0.5)*iw/nx,z=-id/2+(j+0.5)*id/nz;PROD.push({m,x,z,j,i});scene.add(m);}}
